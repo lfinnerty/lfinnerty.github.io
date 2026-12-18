@@ -217,7 +217,7 @@ kramdown:
       start_line: 1
 
 # Includes & excludes
-include: ["_pages"]
+include: ["_pages", ".nojekyll"] # .nojekyll: GitHub Pages serves gh-pages as built, without running its own Jekyll
 exclude:
   - al-folio-upgrade-report.md
   - bin/
