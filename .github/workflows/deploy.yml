@@ -70,7 +70,7 @@ jobs:
       - name: Setup Ruby 💎
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.3.5"
+          ruby-version: "4.0" # matches the local build (conda env jekyll: ruby 4.0); exact patch versions vanish from new runner images
           bundler-cache: true
       - name: Setup Python 🐍
         uses: actions/setup-python@v7
