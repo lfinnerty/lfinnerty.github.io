@@ -1,0 +1,174 @@
+---
+layout: page
+permalink: /data/
+title: data
+description:
+nav: true
+nav_order: 4
+---
+
+<style>
+  .db-box { border: 1px solid var(--global-divider-color); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+  .db-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .db-ctl { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; }
+  .db-ctl > span:first-child, .db-hint { font-size: 0.78rem; color: var(--global-text-color-light); }
+  .db-ctl input[type="number"] { width: 5.5em; }
+  .db-ctl select, .db-ctl input[type="text"], .db-ctl input[type="number"], .db-ctl input[list] {
+    background: var(--global-bg-color); color: var(--global-text-color); border: 1px solid var(--global-divider-color); border-radius: 4px; padding: 2px 6px; }
+  .db-insts { display: flex; flex-wrap: wrap; gap: 2px 10px; max-width: 640px; font-size: 0.8rem; }
+  .db-chip { display: inline-block; border: 1px solid var(--global-divider-color); border-radius: 10px; padding: 0 6px; margin: 2px 4px 2px 0; font-size: 0.8rem; }
+  .db-chip button, .db-link { border: none; background: none; color: var(--global-theme-color); cursor: pointer; padding: 0 2px; }
+  .db-btn { border: 1px solid var(--global-divider-color); background: var(--global-bg-color); color: var(--global-text-color); border-radius: 4px; padding: 2px 10px; font-size: 0.85rem; cursor: pointer; }
+  .db-btn:disabled { opacity: 0.5; cursor: default; }
+  #db-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--global-divider-color); margin: 12px 0 10px; }
+  #db-tabs button { border: 1px solid transparent; border-bottom: none; background: none; color: var(--global-text-color); padding: 6px 14px; border-radius: 6px 6px 0 0; cursor: pointer; }
+  #db-tabs button.active { border-color: var(--global-divider-color); color: var(--global-theme-color); background: var(--global-bg-color); margin-bottom: -1px; }
+  .db-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  #db-root .db-table th, #db-root .db-table td { font-size: 0.78rem; line-height: 1.3; border: 1px solid var(--global-divider-color); padding: 3px 6px; text-align: left; white-space: nowrap; }
+  .db-table th { cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--global-bg-color); }
+  .db-table tbody tr:hover { background: var(--global-divider-color); }
+  .db-scroll { overflow: auto; }
+  .db-targets { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+  .db-targets > :first-child { flex: 3 1 480px; min-width: 0; }
+  .db-targets > :last-child { flex: 2 1 320px; min-width: 0; max-height: 560px; overflow: auto; }
+  #t-refs td:last-child { white-space: normal; }
+  #c-legend span { margin-right: 14px; font-size: 0.8rem; white-space: nowrap; }
+  #c-legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  .db-cov { display: flex; flex-wrap: wrap; max-height: 78vh; overflow-y: auto; border: 1px solid var(--global-divider-color); }
+  .db-cov > div { flex: 1 1 420px; min-width: 0; }
+</style>
+
+<p>
+  I've been working to assemble public high-resolution spectroscopy of close-in planets suitable for atmospheric characterization into a consistent
+  data format. This is a work-in-progress database to summarize the available observations.
+</p>
+
+<div id="db-loading">Loading the data…</div>
+<div id="db-root" data-base="{{ '/assets/json/data_browser/' | relative_url }}" hidden>
+  <div class="db-box">
+    <div id="db-summary" style="font-weight: 600; margin-bottom: 8px"></div>
+    <div class="db-row">
+      <div class="db-ctl">
+        <span>Planets</span>
+        <div>
+          <input list="db-planet-list" id="db-planet-add" placeholder="add a planet…" size="18" />
+          <datalist id="db-planet-list"></datalist>
+          <button class="db-btn" id="db-planet-clear">Show all planets</button>
+        </div>
+        <div id="db-planet-chips"></div>
+      </div>
+      <div class="db-ctl" id="db-types">
+        <span>Type</span>
+        <div>
+          <label><input type="checkbox" data-type value="transit" checked /> transit</label>
+          <label><input type="checkbox" data-type value="emission" checked /> emission</label>
+          <label title="also archives that a newer (HRR) reduction of the same night replaces"><input type="checkbox" id="db-other" /> other reductions</label>
+        </div>
+      </div>
+      <div class="db-ctl">
+        <span>Wavelength [μm]</span>
+        <div>
+          <input type="number" id="db-wlo" value="0.3" min="0.3" max="5.5" step="0.05" /> –
+          <input type="number" id="db-whi" value="5.5" min="0.3" max="5.5" step="0.05" />
+          <select id="db-wmode">
+            <option value="overlaps">overlaps range</option>
+            <option value="covers">covers whole range</option>
+          </select>
+        </div>
+      </div>
+      <div class="db-ctl">
+        <span>Phase (0 transit, 0.5 eclipse)</span>
+        <div>
+          <input type="number" id="db-plo" value="-0.25" min="-0.25" max="0.75" step="0.05" /> –
+          <input type="number" id="db-phi" value="0.75" min="-0.25" max="0.75" step="0.05" />
+        </div>
+      </div>
+    </div>
+    <div class="db-ctl" style="margin-top: 8px">
+      <span>Instruments <button class="db-link" id="db-insts-all">all</button> <button class="db-link" id="db-insts-none">none</button></span>
+      <div class="db-insts" id="db-insts"></div>
+    </div>
+  </div>
+
+  <div id="db-tabs">
+    <button data-tab="Targets">Targets</button>
+    <button data-tab="Coverage">Coverage</button>
+    <button data-tab="Archives">Archives</button>
+  </div>
+
+  <div class="db-panel" id="db-targets">
+    <div class="db-row">
+      <label class="db-ctl"><span>x</span><select id="t-x"></select></label>
+      <label class="db-ctl"><span>y</span><select id="t-y"></select></label>
+      <label class="db-ctl"><span>Colour</span><select id="t-c"></select></label>
+      <label class="db-ctl"><span>Size</span><select id="t-s"></select></label>
+      <div class="db-ctl">
+        <span>Axes</span>
+        <div>
+          <label><input type="checkbox" id="t-logx" checked /> log x</label> <label><input type="checkbox" id="t-logy" /> log y</label>
+        </div>
+      </div>
+      <div class="db-ctl">
+        <span id="t-status"></span>
+        <div><button class="db-btn" id="t-apply" disabled>Show only selected planets</button></div>
+      </div>
+    </div>
+    <p class="db-hint" style="margin: 6px 0">
+      Pick planets with the box or lasso tool in the plot (double-click clears it) or by typing in the table's search box, then "Show only selected
+      planets" applies them to every tab. Click a planet for every value and its reference.
+    </p>
+    <div class="db-targets">
+      <div id="t-scatter"></div>
+      <div>
+        <div id="t-ref-title" style="font-weight: 600"></div>
+        <div id="t-ref-hint" class="db-hint">Click a planet for every value and its reference.</div>
+        <div id="t-refs"></div>
+      </div>
+    </div>
+    <div class="db-row" style="margin: 10px 0 4px">
+      <label class="db-ctl"><span>Search the table</span><input type="text" id="t-filter" placeholder="e.g. WASP or KPIC" /></label>
+      <span class="db-hint" id="t-count"></span>
+      <button class="db-btn" id="t-csv">Download CSV</button>
+    </div>
+    <div class="db-scroll" id="t-table" style="max-height: 480px"></div>
+  </div>
+
+  <div class="db-panel" id="db-coverage" hidden>
+    <div class="db-row">
+      <div class="db-ctl">
+        <span>Colour by</span>
+        <div>
+          <label><input type="radio" name="c-color" id="c-color-family" checked /> instrument family</label>
+          <label><input type="radio" name="c-color" id="c-color-type" /> transit / emission</label>
+        </div>
+      </div>
+      <div class="db-ctl">
+        <span>Wavelength</span>
+        <div>
+          <label><input type="checkbox" id="c-orders" checked /> per order (shows gaps)</label> <label><input type="checkbox" id="c-log" checked /> log axis</label>
+        </div>
+      </div>
+      <span class="db-hint">Planets in alternating bands; grey: transit and secondary eclipse. Click an archive to see it in Archives.</span>
+    </div>
+    <div id="c-legend" style="margin: 6px 0"></div>
+    <div id="c-empty" class="db-hint" hidden>No archives match the filters.</div>
+    <div class="db-cov">
+      <div id="c-phase"></div>
+      <div id="c-wave"></div>
+    </div>
+  </div>
+
+  <div class="db-panel" id="db-archives" hidden>
+    <div class="db-row" style="margin-bottom: 6px">
+      <label class="db-ctl"><span>Search</span><input type="text" id="a-filter" placeholder="planet, archive, night…" /></label>
+      <button class="db-btn" id="a-prev">‹ prev</button>
+      <button class="db-btn" id="a-next">next ›</button>
+      <span class="db-hint" id="a-page"></span>
+      <button class="db-btn" id="a-csv">Download CSV</button>
+    </div>
+    <div class="db-scroll" id="a-table"></div>
+  </div>
+</div>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<script src="{{ '/assets/js/data_browser.js' | relative_url }}"></script>

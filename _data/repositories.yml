@@ -1,0 +1,10 @@
+# GitHub profile and repositories shown on the code page (_pages/code.md), as cards from github-stats-extended
+
+repo_description_lines_max: 2
+
+github_repos:
+  - lfinnerty/ObsTools
+  - lfinnerty/RVfitting
+  - lfinnerty/PDP-Asteroid-Orbits
+  - lfinnerty/ducks-in-a-row
+  - lfinnerty/Astro142-SP23-Disc
