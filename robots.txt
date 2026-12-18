@@ -1,4 +1,4 @@
 User-agent: *
 Disallow:
 
-Sitemap: https://lfinnerty.github.io/sitemap.xml
+Sitemap: https://www.lukefinnerty.com/sitemap.xml
